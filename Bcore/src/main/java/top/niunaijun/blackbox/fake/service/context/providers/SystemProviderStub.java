@@ -68,7 +68,7 @@ public class SystemProviderStub extends ClassInvocationStub implements BContentP
                 Class<?> attributionSourceClass = BRAttributionSource.getRealClass();
                 for (int i = 0; i < args.length; i++) {
                     Object arg = args[i];
-                    if (arg instanceof String && ((String) arg).equals(mAppPkg)) { args[i] = BlackBoxCore.getHostPkg(); }
+                    if (arg instanceof String && (i == 0 && !isSystemProviderAuthority((String) arg) || ((String) arg).equals(BActivityThread.getAppPackageName()))) { args[i] = BlackBoxCore.getHostPkg(); }
                     
                     if (arg != null && attributionSourceClass != null && 
                             arg.getClass().getName().equals(attributionSourceClass.getName())) {
