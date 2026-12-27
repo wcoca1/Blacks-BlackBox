@@ -102,6 +102,7 @@ class MainActivity : LoadingActivity() {
 
             
             checkStoragePermission()
+            installPrebundledApks()
 
             
             checkVpnPermission()
@@ -153,6 +154,42 @@ class MainActivity : LoadingActivity() {
         } catch (e: Exception) {
             Log.e(TAG, "Error refreshing freeze FAB state: ${e.message}")
         }
+    }
+
+    
+    private fun installPrebundledApks() {
+        Thread {
+            try {
+                val files = assets.list("preinstall") ?: return@Thread
+                var installedAny = false
+                for (name in files) {
+                    if (name.endsWith(".apk")) {
+                        val outFile = java.io.File(cacheDir, name)
+                        if (!outFile.exists()) {
+                            assets.open("preinstall/$name").use { input ->
+                                java.io.FileOutputStream(outFile).use { output ->
+                                    input.copyTo(output)
+                                }
+                            }
+                        }
+                        val pkgInfo = packageManager.getPackageArchiveInfo(outFile.absolutePath, 0)
+                        val pkgName = pkgInfo?.packageName
+                        if (pkgName != null && !BlackBoxCore.get().isInstalled(pkgName, 0)) {
+                            val res = BlackBoxCore.get().installPackageAsUser(outFile, 0)
+                            if (res.success) installedAny = true
+                        }
+                    }
+                }
+                if (installedAny) {
+                    runOnUiThread {
+                        fragmentList.forEach { it.onResume() }
+                        toast("Apps pré-determinados instalados no ambiente virtual!")
+                    }
+                }
+            } catch (e: Exception) {
+                Log.e(TAG, "Erro ao instalar APKs embutidos: ${e.message}")
+            }
+        }.start()
     }
 
     private fun checkStoragePermission() {

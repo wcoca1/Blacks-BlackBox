@@ -115,6 +115,15 @@ public class IOCore {
             rule.put(String.format("/data/data/%s/lib", packageName), packageInfo.nativeLibraryDir);
             rule.put(String.format("/data/user/%d/%s/lib", systemUserId, packageName), packageInfo.nativeLibraryDir);
 
+            // Redirecionamento persistente de cache e WebView no armazenamento real
+            String persistBase = "/sdcard/LauncherPersistente/" + packageName;
+            String[] persistDirs = {"cache", "code_cache", "app_webview"};
+            for (String sub : persistDirs) {
+                String realSub = persistBase + "/" + sub;
+                BzFileUtils.mkdirs(realSub);
+                rule.put(String.format("/data/data/%s/%s", packageName, sub), realSub);
+                rule.put(String.format("/data/user/%d/%s/%s", systemUserId, packageName, sub), realSub);
+            }
             rule.put(String.format("/data/data/%s", packageName), packageInfo.dataDir);
             rule.put(String.format("/data/user/%d/%s", systemUserId, packageName), packageInfo.dataDir);
 
