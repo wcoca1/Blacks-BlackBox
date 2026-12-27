@@ -102,7 +102,7 @@ public class IAudioServiceProxy extends BinderInvocationStub {
             if (args != null && args.length > 0) {
                 args[0] = false; 
             }
-            return method.invoke(who, args);
+            if (args != null) { for (int i = 0; i < args.length; i++) { if (args[i] instanceof String && ((String) args[i]).equals(top.niunaijun.blackbox.app.BActivityThread.getAppPackageName())) { args[i] = top.niunaijun.blackbox.BlackBoxCore.getHostPkg(); } } } return method.invoke(who, args);
         }
     }
 
@@ -112,7 +112,7 @@ public class IAudioServiceProxy extends BinderInvocationStub {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
             Slog.d(TAG, "AudioService: startRecording called, allowing");
-            return method.invoke(who, args);
+            if (args != null) { for (int i = 0; i < args.length; i++) { if (args[i] instanceof String && ((String) args[i]).equals(top.niunaijun.blackbox.app.BActivityThread.getAppPackageName())) { args[i] = top.niunaijun.blackbox.BlackBoxCore.getHostPkg(); } } } return method.invoke(who, args);
         }
     }
 
@@ -122,7 +122,7 @@ public class IAudioServiceProxy extends BinderInvocationStub {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
             Slog.d(TAG, "AudioService: stopRecording called, allowing");
-            return method.invoke(who, args);
+            if (args != null) { for (int i = 0; i < args.length; i++) { if (args[i] instanceof String && ((String) args[i]).equals(top.niunaijun.blackbox.app.BActivityThread.getAppPackageName())) { args[i] = top.niunaijun.blackbox.BlackBoxCore.getHostPkg(); } } } return method.invoke(who, args);
         }
     }
 
@@ -132,7 +132,7 @@ public class IAudioServiceProxy extends BinderInvocationStub {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
             Slog.d(TAG, "AudioService: isRecordingActive called, allowing");
-            return method.invoke(who, args);
+            if (args != null) { for (int i = 0; i < args.length; i++) { if (args[i] instanceof String && ((String) args[i]).equals(top.niunaijun.blackbox.app.BActivityThread.getAppPackageName())) { args[i] = top.niunaijun.blackbox.BlackBoxCore.getHostPkg(); } } } return method.invoke(who, args);
         }
     }
 
@@ -142,7 +142,7 @@ public class IAudioServiceProxy extends BinderInvocationStub {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
             Slog.d(TAG, "AudioService: getRecordingState called, allowing");
-            return method.invoke(who, args);
+            if (args != null) { for (int i = 0; i < args.length; i++) { if (args[i] instanceof String && ((String) args[i]).equals(top.niunaijun.blackbox.app.BActivityThread.getAppPackageName())) { args[i] = top.niunaijun.blackbox.BlackBoxCore.getHostPkg(); } } } return method.invoke(who, args);
         }
     }
 
@@ -166,7 +166,7 @@ public class IAudioServiceProxy extends BinderInvocationStub {
             if (args != null && args.length > 1) {
                 args[1] = false; 
             }
-            return method.invoke(who, args);
+            if (args != null) { for (int i = 0; i < args.length; i++) { if (args[i] instanceof String && ((String) args[i]).equals(top.niunaijun.blackbox.app.BActivityThread.getAppPackageName())) { args[i] = top.niunaijun.blackbox.BlackBoxCore.getHostPkg(); } } } return method.invoke(who, args);
         }
     }
 
@@ -176,7 +176,7 @@ public class IAudioServiceProxy extends BinderInvocationStub {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
             Slog.d(TAG, "AudioService: getRecordingStateForUser called, allowing");
-            return method.invoke(who, args);
+            if (args != null) { for (int i = 0; i < args.length; i++) { if (args[i] instanceof String && ((String) args[i]).equals(top.niunaijun.blackbox.app.BActivityThread.getAppPackageName())) { args[i] = top.niunaijun.blackbox.BlackBoxCore.getHostPkg(); } } } return method.invoke(who, args);
         }
     }
 
@@ -186,7 +186,7 @@ public class IAudioServiceProxy extends BinderInvocationStub {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
             Slog.d(TAG, "AudioService: requestAudioFocus called, allowing");
-            return method.invoke(who, args);
+            if (args != null) { for (int i = 0; i < args.length; i++) { if (args[i] instanceof String && ((String) args[i]).equals(top.niunaijun.blackbox.app.BActivityThread.getAppPackageName())) { args[i] = top.niunaijun.blackbox.BlackBoxCore.getHostPkg(); } } } return method.invoke(who, args);
         }
     }
 
@@ -196,7 +196,7 @@ public class IAudioServiceProxy extends BinderInvocationStub {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
             Slog.d(TAG, "AudioService: registerAudioFocusClient called, allowing");
-            return method.invoke(who, args);
+            if (args != null) { for (int i = 0; i < args.length; i++) { if (args[i] instanceof String && ((String) args[i]).equals(top.niunaijun.blackbox.app.BActivityThread.getAppPackageName())) { args[i] = top.niunaijun.blackbox.BlackBoxCore.getHostPkg(); } } } return method.invoke(who, args);
         }
     }
 
@@ -206,7 +206,7 @@ public class IAudioServiceProxy extends BinderInvocationStub {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
             Slog.d(TAG, "AudioService: unregisterAudioFocusClient called, allowing");
-            return method.invoke(who, args);
+            if (args != null) { for (int i = 0; i < args.length; i++) { if (args[i] instanceof String && ((String) args[i]).equals(top.niunaijun.blackbox.app.BActivityThread.getAppPackageName())) { args[i] = top.niunaijun.blackbox.BlackBoxCore.getHostPkg(); } } } return method.invoke(who, args);
         }
     }
 
@@ -216,7 +216,7 @@ public class IAudioServiceProxy extends BinderInvocationStub {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
             Slog.d(TAG, "AudioService: abandonAudioFocus called, allowing");
-            return method.invoke(who, args);
+            if (args != null) { for (int i = 0; i < args.length; i++) { if (args[i] instanceof String && ((String) args[i]).equals(top.niunaijun.blackbox.app.BActivityThread.getAppPackageName())) { args[i] = top.niunaijun.blackbox.BlackBoxCore.getHostPkg(); } } } return method.invoke(who, args);
         }
     }
 }
