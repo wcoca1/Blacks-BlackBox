@@ -555,6 +555,7 @@ class AppsRepository {
                 cleanSessionAndCredentialsSmartly(dataDir)
             }
             val newId = top.niunaijun.blackbox.fake.device.DeviceSpoofManager.resetPackageAndroidId(userID, packageName)
+            com.onebitmonochrome.blacksbbox.app.WelcomeFlowAutomation.markPendingReplay(userID, packageName)
             resultLiveData.postValue(getString(R.string.reset_user_success, newId))
         } catch (e: Exception) {
             Log.e(TAG, "Error resetting device ID: ${e.message}")

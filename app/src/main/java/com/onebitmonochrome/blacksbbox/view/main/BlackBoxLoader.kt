@@ -233,6 +233,7 @@ class BlackBoxLoader {
                                 override fun onActivityResumed(activity: android.app.Activity) {
                                     try {
                                         AppFreezeButtonManager.sync(activity)
+                                        com.onebitmonochrome.blacksbbox.app.WelcomeFlowAutomation.onActivityResumed(activity)
                                         AppFreezeManager.onActivityResumed(
                                                 BActivityThread.getAppPackageName(),
                                                 BActivityThread.getUserId()
