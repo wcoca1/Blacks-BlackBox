@@ -96,6 +96,9 @@
     <string name="app_excluded_from_auto_freeze_enabled">This app will stay out of auto-freeze</string>
     <string name="app_excluded_from_auto_freeze_disabled">This app will freeze normally again</string>
     <string name="app_is_frozen">%s was frozen</string>
+    <string name="app_reset_user">Resetar Usuário e ID</string>
+    <string name="app_reset_user_hint">Apagar dados de usuário e gerar novo ID apenas para %s (mantendo cache e navegação)?</string>
+    <string name="reset_user_success">Usuário e ID resetados (novo ID: %s)</string>
     <string name="app_clear">Clear Data</string>
 
     <string name="shealth_login_fallback_enable">Enable Samsung login fallback</string>

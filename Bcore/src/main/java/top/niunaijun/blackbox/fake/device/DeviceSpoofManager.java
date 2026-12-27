@@ -134,12 +134,66 @@ public final class DeviceSpoofManager {
 
     public static String getAndroidIdForCurrentUser() {
         int userId;
+        String packageName = null;
         try {
             userId = BActivityThread.getUserId();
+            packageName = BActivityThread.getAppPackageName();
         } catch (Throwable e) {
             userId = 0;
         }
+        if (!TextUtils.isEmpty(packageName)) {
+            String pkgId = getPackageAndroidId(userId, packageName);
+            if (isValidAndroidId(pkgId)) {
+                return pkgId;
+            }
+        }
         return getProfile(userId).androidId;
+    }
+
+    public static synchronized String getPackageAndroidId(int userId, String packageName) {
+        if (TextUtils.isEmpty(packageName)) {
+            return null;
+        }
+        File directory = new File(BlackBoxCore.getContext().getFilesDir(), GENERATED_ANDROID_IDS_DIR);
+        String safePkg = slugify(packageName);
+        File idFile = new File(directory, "pkg-" + userId + "-" + safePkg + ".id");
+        try {
+            String storedId = readGeneratedAndroidId(idFile);
+            return isValidAndroidId(storedId) ? storedId : null;
+        } catch (IOException e) {
+            return null;
+        }
+    }
+
+    public static synchronized String resetPackageAndroidId(int userId, String packageName) {
+        String generatedId = generateRandomAndroidId();
+        if (TextUtils.isEmpty(packageName)) {
+            return generatedId;
+        }
+        File directory = new File(BlackBoxCore.getContext().getFilesDir(), GENERATED_ANDROID_IDS_DIR);
+        if (!directory.isDirectory() && !directory.mkdirs() && !directory.isDirectory()) {
+            return generatedId;
+        }
+        String safePkg = slugify(packageName);
+        File idFile = new File(directory, "pkg-" + userId + "-" + safePkg + ".id");
+        File lockFile = new File(directory, "pkg-" + userId + "-" + safePkg + ".lock");
+        try (RandomAccessFile lockAccess = new RandomAccessFile(lockFile, "rw");
+             FileChannel channel = lockAccess.getChannel();
+             FileLock ignored = channel.lock()) {
+            AtomicFile atomicFile = new AtomicFile(idFile);
+            FileOutputStream output = atomicFile.startWrite();
+            try {
+                output.write(generatedId.getBytes(StandardCharsets.US_ASCII));
+                atomicFile.finishWrite(output);
+            } catch (IOException e) {
+                atomicFile.failWrite(output);
+                throw e;
+            }
+            return generatedId;
+        } catch (IOException e) {
+            Slog.w(TAG, "Could not persist package Android ID for " + packageName, e);
+            return generatedId;
+        }
     }
 
     public static boolean isValidAndroidId(String value) {

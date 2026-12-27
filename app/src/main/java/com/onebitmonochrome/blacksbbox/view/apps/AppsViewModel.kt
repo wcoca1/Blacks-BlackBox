@@ -42,6 +42,12 @@ class AppsViewModel(private val repo: AppsRepository) : BaseViewModel() {
         }
     }
 
+    fun resetUserAndId(packageName: String, userID: Int) {
+        launchOnUI {
+            repo.resetUserAndId(packageName, userID, resultLiveData)
+        }
+    }
+
     fun launchApk(packageName: String, userID: Int) {
         launchOnUI {
             repo.launchApk(packageName, userID, launchLiveData)

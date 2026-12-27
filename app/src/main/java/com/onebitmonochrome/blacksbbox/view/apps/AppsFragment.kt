@@ -415,6 +415,9 @@ class AppsFragment : Fragment() {
                                         }
                                     }
 
+                                    R.id.app_reset_user -> {
+                                        resetUserApk(data)
+                                    }
                                     R.id.app_clear -> {
                                         clearApk(data)
                                     }
@@ -774,6 +777,27 @@ class AppsFragment : Fragment() {
             }
         } catch (e: Exception) {
             Log.e(TAG, "Error showing clear dialog: ${e.message}")
+        }
+    }
+
+    private fun resetUserApk(info: AppInfo) {
+        try {
+            MaterialDialog(requireContext()).show {
+                title(R.string.app_reset_user)
+                message(text = getString(R.string.app_reset_user_hint, info.name))
+                positiveButton(R.string.done) {
+                    try {
+                        showLoading()
+                        viewModel.resetUserAndId(info.packageName, userID)
+                    } catch (e: Exception) {
+                        Log.e(TAG, "Error resetting user and ID: ${e.message}")
+                        hideLoading()
+                    }
+                }
+                negativeButton(R.string.cancel)
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Error showing reset dialog: ${e.message}")
         }
     }
 
