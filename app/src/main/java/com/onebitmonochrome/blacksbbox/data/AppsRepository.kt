@@ -550,11 +550,66 @@ class AppsRepository {
     fun resetUserAndId(packageName: String, userID: Int, resultLiveData: MutableLiveData<String>) {
         try {
             BlackBoxCore.get().stopPackage(packageName, userID)
+            val dataDir = top.niunaijun.blackbox.core.env.BEnvironment.getDataDir(packageName, userID)
+            if (dataDir != null && dataDir.exists()) {
+                cleanSessionAndCredentialsSmartly(dataDir)
+            }
             val newId = top.niunaijun.blackbox.fake.device.DeviceSpoofManager.resetPackageAndroidId(userID, packageName)
             resultLiveData.postValue(getString(R.string.reset_user_success, newId))
         } catch (e: Exception) {
             Log.e(TAG, "Error resetting device ID: ${e.message}")
             resultLiveData.postValue("Reset failed: ${e.message}")
+        }
+    }
+
+    private fun cleanSessionAndCredentialsSmartly(dataDir: File) {
+        val preserveFileKeywords = listOf("favorite", "favorito", "bookmark", "history", "historico", "recent", "cache", "theme", "player")
+        val sessionFileKeywords = listOf("session", "sessao", "login", "auth", "account", "conta", "token", "credential", "user", "usuario", "profile", "perfil", "device")
+        val credentialKeyKeywords = listOf("password", "passwd", "senha", "token", "session", "auth", "secret", "cookie", "jwt", "bearer", "login", "username", "user_name", "userid", "user_id", "email", "account", "credential", "device_id", "deviceid", "android_id", "mac", "uuid")
+
+        val prefsDir = File(dataDir, "shared_prefs")
+        if (prefsDir.isDirectory) {
+            prefsDir.listFiles()?.forEach { file ->
+                val lowerName = file.name.lowercase()
+                val isPreserved = preserveFileKeywords.any { lowerName.contains(it) }
+                val isSessionFile = sessionFileKeywords.any { lowerName.contains(it) }
+                if (isSessionFile && !isPreserved) {
+                    file.delete()
+                } else if (file.isFile && lowerName.endsWith(".xml")) {
+                    try {
+                        val docFactory = javax.xml.parsers.DocumentBuilderFactory.newInstance()
+                        val docBuilder = docFactory.newDocumentBuilder()
+                        val doc = docBuilder.parse(file)
+                        val root = doc.documentElement
+                        if (root != null) {
+                            val children = root.childNodes
+                            var modified = false
+                            for (i in children.length - 1 downTo 0) {
+                                val node = children.item(i)
+                                if (node.nodeType == org.w3c.dom.Node.ELEMENT_NODE) {
+                                    val elem = node as org.w3c.dom.Element
+                                    val keyName = elem.getAttribute("name").lowercase()
+                                    val keyPreserved = preserveFileKeywords.any { keyName.contains(it) }
+                                    val isCredentialKey = credentialKeyKeywords.any { keyName.contains(it) }
+                                    if (isCredentialKey && !keyPreserved) {
+                                        root.removeChild(node)
+                                        modified = true
+                                    }
+                                }
+                            }
+                            if (modified) {
+                                val transformer = javax.xml.transform.TransformerFactory.newInstance().newTransformer()
+                                transformer.transform(
+                                    javax.xml.transform.dom.DOMSource(doc),
+                                    javax.xml.transform.stream.StreamResult(file)
+                                )
+                            }
+                        }
+                    } catch (e: Exception) {
+                        Log.w(TAG, "Smart XML clean skipped for ${file.name}: ${e.message}")
+                    }
+                }
+            }
         }
     }
 
