@@ -116,6 +116,28 @@ public final class DeviceSpoofManager {
     public static void applyToCurrentProcess(int userId) {
         try {
             DeviceSpoofProfile profile = getProfile(userId);
+            String pkgName = null;
+            try {
+                pkgName = BActivityThread.getAppPackageName();
+            } catch (Throwable ignored) {
+            }
+            if (!TextUtils.isEmpty(pkgName)) {
+                String pkgId = getPackageAndroidId(userId, pkgName);
+                if (isValidAndroidId(pkgId)) {
+                    String pkgSerial = stableSerial(profile.manufacturer + "_" + profile.model + "_" + pkgId);
+                    String pkgFingerprint = profile.brand + "/" + profile.product + "/" + profile.device + ":16/BBX1." + pkgId.substring(0, 6).toUpperCase(Locale.US) + "/" + pkgId.substring(6, 12).toUpperCase(Locale.US) + ":user/release-keys";
+                    profile = new DeviceSpoofProfile(
+                            profile.manufacturer,
+                            profile.brand,
+                            profile.model,
+                            profile.device,
+                            profile.product,
+                            pkgFingerprint,
+                            pkgSerial,
+                            pkgId
+                    );
+                }
+            }
             DeviceBuildSpoofer.apply(profile);
             NativeCore.setDeviceSpoof(
                     profile.manufacturer,

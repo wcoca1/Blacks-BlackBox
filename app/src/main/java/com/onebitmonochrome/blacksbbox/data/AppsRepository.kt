@@ -550,19 +550,10 @@ class AppsRepository {
     fun resetUserAndId(packageName: String, userID: Int, resultLiveData: MutableLiveData<String>) {
         try {
             BlackBoxCore.get().stopPackage(packageName, userID)
-            val dataDir = top.niunaijun.blackbox.core.env.BEnvironment.getDataDir(packageName, userID)
-            if (dataDir != null && dataDir.exists()) {
-                val preserveDirs = setOf("cache", "code_cache", "app_webview", "app_textures", "lib", "no_backup")
-                dataDir.listFiles()?.forEach { child ->
-                    if (!preserveDirs.contains(child.name)) {
-                        child.deleteRecursively()
-                    }
-                }
-            }
             val newId = top.niunaijun.blackbox.fake.device.DeviceSpoofManager.resetPackageAndroidId(userID, packageName)
             resultLiveData.postValue(getString(R.string.reset_user_success, newId))
         } catch (e: Exception) {
-            Log.e(TAG, "Error resetting user and ID: ${e.message}")
+            Log.e(TAG, "Error resetting device ID: ${e.message}")
             resultLiveData.postValue("Reset failed: ${e.message}")
         }
     }
