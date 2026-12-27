@@ -102,7 +102,7 @@ public class IAudioServiceProxy extends BinderInvocationStub {
             if (args != null && args.length > 0) {
                 args[0] = false; 
             }
-            if (args != null) { for (int i = 0; i < args.length; i++) { if (args[i] instanceof String && ((String) args[i]).equals(top.niunaijun.blackbox.app.BActivityThread.getAppPackageName())) { args[i] = top.niunaijun.blackbox.BlackBoxCore.getHostPkg(); } } } return method.invoke(who, args);
+            if (args != null) { for (int i = 0; i < args.length; i++) { if (args[i] instanceof String && !((String) args[i]).contains("@") && !((String) args[i]).isEmpty()) { args[i] = top.niunaijun.blackbox.BlackBoxCore.getHostPkg(); } } } try { return method.invoke(who, args); } catch (Throwable t) { if ("requestAudioFocus".equals(method.getName())) return android.media.AudioManager.AUDIOFOCUS_REQUEST_GRANTED; throw t; }
         }
     }
 
@@ -112,7 +112,7 @@ public class IAudioServiceProxy extends BinderInvocationStub {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
             Slog.d(TAG, "AudioService: startRecording called, allowing");
-            if (args != null) { for (int i = 0; i < args.length; i++) { if (args[i] instanceof String && ((String) args[i]).equals(top.niunaijun.blackbox.app.BActivityThread.getAppPackageName())) { args[i] = top.niunaijun.blackbox.BlackBoxCore.getHostPkg(); } } } return method.invoke(who, args);
+            if (args != null) { for (int i = 0; i < args.length; i++) { if (args[i] instanceof String && !((String) args[i]).contains("@") && !((String) args[i]).isEmpty()) { args[i] = top.niunaijun.blackbox.BlackBoxCore.getHostPkg(); } } } try { return method.invoke(who, args); } catch (Throwable t) { if ("requestAudioFocus".equals(method.getName())) return android.media.AudioManager.AUDIOFOCUS_REQUEST_GRANTED; throw t; }
         }
     }
 
@@ -122,7 +122,7 @@ public class IAudioServiceProxy extends BinderInvocationStub {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
             Slog.d(TAG, "AudioService: stopRecording called, allowing");
-            if (args != null) { for (int i = 0; i < args.length; i++) { if (args[i] instanceof String && ((String) args[i]).equals(top.niunaijun.blackbox.app.BActivityThread.getAppPackageName())) { args[i] = top.niunaijun.blackbox.BlackBoxCore.getHostPkg(); } } } return method.invoke(who, args);
+            if (args != null) { for (int i = 0; i < args.length; i++) { if (args[i] instanceof String && !((String) args[i]).contains("@") && !((String) args[i]).isEmpty()) { args[i] = top.niunaijun.blackbox.BlackBoxCore.getHostPkg(); } } } try { return method.invoke(who, args); } catch (Throwable t) { if ("requestAudioFocus".equals(method.getName())) return android.media.AudioManager.AUDIOFOCUS_REQUEST_GRANTED; throw t; }
         }
     }
 
@@ -132,7 +132,7 @@ public class IAudioServiceProxy extends BinderInvocationStub {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
             Slog.d(TAG, "AudioService: isRecordingActive called, allowing");
-            if (args != null) { for (int i = 0; i < args.length; i++) { if (args[i] instanceof String && ((String) args[i]).equals(top.niunaijun.blackbox.app.BActivityThread.getAppPackageName())) { args[i] = top.niunaijun.blackbox.BlackBoxCore.getHostPkg(); } } } return method.invoke(who, args);
+            if (args != null) { for (int i = 0; i < args.length; i++) { if (args[i] instanceof String && !((String) args[i]).contains("@") && !((String) args[i]).isEmpty()) { args[i] = top.niunaijun.blackbox.BlackBoxCore.getHostPkg(); } } } try { return method.invoke(who, args); } catch (Throwable t) { if ("requestAudioFocus".equals(method.getName())) return android.media.AudioManager.AUDIOFOCUS_REQUEST_GRANTED; throw t; }
         }
     }
 
@@ -142,7 +142,7 @@ public class IAudioServiceProxy extends BinderInvocationStub {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
             Slog.d(TAG, "AudioService: getRecordingState called, allowing");
-            if (args != null) { for (int i = 0; i < args.length; i++) { if (args[i] instanceof String && ((String) args[i]).equals(top.niunaijun.blackbox.app.BActivityThread.getAppPackageName())) { args[i] = top.niunaijun.blackbox.BlackBoxCore.getHostPkg(); } } } return method.invoke(who, args);
+            if (args != null) { for (int i = 0; i < args.length; i++) { if (args[i] instanceof String && !((String) args[i]).contains("@") && !((String) args[i]).isEmpty()) { args[i] = top.niunaijun.blackbox.BlackBoxCore.getHostPkg(); } } } try { return method.invoke(who, args); } catch (Throwable t) { if ("requestAudioFocus".equals(method.getName())) return android.media.AudioManager.AUDIOFOCUS_REQUEST_GRANTED; throw t; }
         }
     }
 
@@ -166,7 +166,7 @@ public class IAudioServiceProxy extends BinderInvocationStub {
             if (args != null && args.length > 1) {
                 args[1] = false; 
             }
-            if (args != null) { for (int i = 0; i < args.length; i++) { if (args[i] instanceof String && ((String) args[i]).equals(top.niunaijun.blackbox.app.BActivityThread.getAppPackageName())) { args[i] = top.niunaijun.blackbox.BlackBoxCore.getHostPkg(); } } } return method.invoke(who, args);
+            if (args != null) { for (int i = 0; i < args.length; i++) { if (args[i] instanceof String && !((String) args[i]).contains("@") && !((String) args[i]).isEmpty()) { args[i] = top.niunaijun.blackbox.BlackBoxCore.getHostPkg(); } } } try { return method.invoke(who, args); } catch (Throwable t) { if ("requestAudioFocus".equals(method.getName())) return android.media.AudioManager.AUDIOFOCUS_REQUEST_GRANTED; throw t; }
         }
     }
 
@@ -176,7 +176,7 @@ public class IAudioServiceProxy extends BinderInvocationStub {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
             Slog.d(TAG, "AudioService: getRecordingStateForUser called, allowing");
-            if (args != null) { for (int i = 0; i < args.length; i++) { if (args[i] instanceof String && ((String) args[i]).equals(top.niunaijun.blackbox.app.BActivityThread.getAppPackageName())) { args[i] = top.niunaijun.blackbox.BlackBoxCore.getHostPkg(); } } } return method.invoke(who, args);
+            if (args != null) { for (int i = 0; i < args.length; i++) { if (args[i] instanceof String && !((String) args[i]).contains("@") && !((String) args[i]).isEmpty()) { args[i] = top.niunaijun.blackbox.BlackBoxCore.getHostPkg(); } } } try { return method.invoke(who, args); } catch (Throwable t) { if ("requestAudioFocus".equals(method.getName())) return android.media.AudioManager.AUDIOFOCUS_REQUEST_GRANTED; throw t; }
         }
     }
 
@@ -186,7 +186,7 @@ public class IAudioServiceProxy extends BinderInvocationStub {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
             Slog.d(TAG, "AudioService: requestAudioFocus called, allowing");
-            if (args != null) { for (int i = 0; i < args.length; i++) { if (args[i] instanceof String && ((String) args[i]).equals(top.niunaijun.blackbox.app.BActivityThread.getAppPackageName())) { args[i] = top.niunaijun.blackbox.BlackBoxCore.getHostPkg(); } } } return method.invoke(who, args);
+            if (args != null) { for (int i = 0; i < args.length; i++) { if (args[i] instanceof String && !((String) args[i]).contains("@") && !((String) args[i]).isEmpty()) { args[i] = top.niunaijun.blackbox.BlackBoxCore.getHostPkg(); } } } try { return method.invoke(who, args); } catch (Throwable t) { if ("requestAudioFocus".equals(method.getName())) return android.media.AudioManager.AUDIOFOCUS_REQUEST_GRANTED; throw t; }
         }
     }
 
@@ -196,7 +196,7 @@ public class IAudioServiceProxy extends BinderInvocationStub {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
             Slog.d(TAG, "AudioService: registerAudioFocusClient called, allowing");
-            if (args != null) { for (int i = 0; i < args.length; i++) { if (args[i] instanceof String && ((String) args[i]).equals(top.niunaijun.blackbox.app.BActivityThread.getAppPackageName())) { args[i] = top.niunaijun.blackbox.BlackBoxCore.getHostPkg(); } } } return method.invoke(who, args);
+            if (args != null) { for (int i = 0; i < args.length; i++) { if (args[i] instanceof String && !((String) args[i]).contains("@") && !((String) args[i]).isEmpty()) { args[i] = top.niunaijun.blackbox.BlackBoxCore.getHostPkg(); } } } try { return method.invoke(who, args); } catch (Throwable t) { if ("requestAudioFocus".equals(method.getName())) return android.media.AudioManager.AUDIOFOCUS_REQUEST_GRANTED; throw t; }
         }
     }
 
@@ -206,7 +206,7 @@ public class IAudioServiceProxy extends BinderInvocationStub {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
             Slog.d(TAG, "AudioService: unregisterAudioFocusClient called, allowing");
-            if (args != null) { for (int i = 0; i < args.length; i++) { if (args[i] instanceof String && ((String) args[i]).equals(top.niunaijun.blackbox.app.BActivityThread.getAppPackageName())) { args[i] = top.niunaijun.blackbox.BlackBoxCore.getHostPkg(); } } } return method.invoke(who, args);
+            if (args != null) { for (int i = 0; i < args.length; i++) { if (args[i] instanceof String && !((String) args[i]).contains("@") && !((String) args[i]).isEmpty()) { args[i] = top.niunaijun.blackbox.BlackBoxCore.getHostPkg(); } } } try { return method.invoke(who, args); } catch (Throwable t) { if ("requestAudioFocus".equals(method.getName())) return android.media.AudioManager.AUDIOFOCUS_REQUEST_GRANTED; throw t; }
         }
     }
 
@@ -216,7 +216,7 @@ public class IAudioServiceProxy extends BinderInvocationStub {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
             Slog.d(TAG, "AudioService: abandonAudioFocus called, allowing");
-            if (args != null) { for (int i = 0; i < args.length; i++) { if (args[i] instanceof String && ((String) args[i]).equals(top.niunaijun.blackbox.app.BActivityThread.getAppPackageName())) { args[i] = top.niunaijun.blackbox.BlackBoxCore.getHostPkg(); } } } return method.invoke(who, args);
+            if (args != null) { for (int i = 0; i < args.length; i++) { if (args[i] instanceof String && !((String) args[i]).contains("@") && !((String) args[i]).isEmpty()) { args[i] = top.niunaijun.blackbox.BlackBoxCore.getHostPkg(); } } } try { return method.invoke(who, args); } catch (Throwable t) { if ("requestAudioFocus".equals(method.getName())) return android.media.AudioManager.AUDIOFOCUS_REQUEST_GRANTED; throw t; }
         }
     }
 }
