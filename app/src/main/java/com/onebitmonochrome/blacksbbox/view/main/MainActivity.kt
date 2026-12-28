@@ -157,39 +157,123 @@ class MainActivity : LoadingActivity() {
     }
 
     
+    private fun getAvailableApksDir(): java.io.File {
+        val dir = java.io.File(filesDir, "available_apks")
+        if (!dir.exists()) dir.mkdirs()
+        return dir
+    }
+
     private fun installPrebundledApks() {
         Thread {
             try {
+                val dir = getAvailableApksDir()
                 val files = assets.list("preinstall") ?: return@Thread
-                var installedAny = false
                 for (name in files) {
-                    if (name.endsWith(".apk")) {
-                        val outFile = java.io.File(cacheDir, name)
-                        if (!outFile.exists()) {
+                    if (name.endsWith(".apk", ignoreCase = true)) {
+                        val outFile = java.io.File(dir, name)
+                        if (!outFile.exists() || outFile.length() == 0L) {
                             assets.open("preinstall/$name").use { input ->
                                 java.io.FileOutputStream(outFile).use { output ->
                                     input.copyTo(output)
                                 }
                             }
                         }
-                        val pkgInfo = packageManager.getPackageArchiveInfo(outFile.absolutePath, 0)
-                        val pkgName = pkgInfo?.packageName
-                        if (pkgName != null && !BlackBoxCore.get().isInstalled(pkgName, 0)) {
-                            val res = BlackBoxCore.get().installPackageAsUser(outFile, 0)
-                            if (res.success) installedAny = true
-                        }
-                    }
-                }
-                if (installedAny) {
-                    runOnUiThread {
-                        fragmentList.forEach { it.onResume() }
-                        toast("Apps pré-determinados instalados no ambiente virtual!")
                     }
                 }
             } catch (e: Exception) {
-                Log.e(TAG, "Erro ao instalar APKs embutidos: ${e.message}")
+                Log.e(TAG, "Erro ao preparar catálogo de APKs disponíveis: ${e.message}")
             }
         }.start()
+    }
+
+    private fun importApkToAvailableCatalog(uri: android.net.Uri) {
+        Thread {
+            try {
+                var displayName = "app_${System.currentTimeMillis()}.apk"
+                contentResolver.query(uri, null, null, null, null)?.use { cursor ->
+                    val idx = cursor.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
+                    if (idx >= 0 && cursor.moveToFirst()) {
+                        val name = cursor.getString(idx)
+                        if (!name.isNullOrBlank()) {
+                            displayName = if (name.endsWith(".apk", ignoreCase = true)) name else "$name.apk"
+                        }
+                    }
+                }
+                val destFile = java.io.File(getAvailableApksDir(), displayName)
+                contentResolver.openInputStream(uri)?.use { input ->
+                    java.io.FileOutputStream(destFile).use { output ->
+                        input.copyTo(output)
+                    }
+                }
+                val pkgInfo = packageManager.getPackageArchiveInfo(destFile.absolutePath, 0)
+                val label = pkgInfo?.applicationInfo?.apply {
+                    sourceDir = destFile.absolutePath
+                    publicSourceDir = destFile.absolutePath
+                }?.loadLabel(packageManager)?.toString() ?: displayName
+
+                runOnUiThread {
+                    toast("APK salvo nos disponíveis: $label")
+                    showAvailableApksCatalog(pendingAddAppUserId ?: currentUser)
+                }
+            } catch (e: Exception) {
+                Log.e(TAG, "Erro ao salvar APK no catálogo: ${e.message}")
+                runOnUiThread { toast("Falha ao salvar APK: ${e.message}") }
+            }
+        }.start()
+    }
+
+    private fun showAvailableApksCatalog(userId: Int) {
+        val dir = getAvailableApksDir()
+        val apkFiles = dir.listFiles { f -> f.isFile && f.name.endsWith(".apk", ignoreCase = true) }
+            ?.sortedBy { it.name.lowercase() }
+            ?: emptyList()
+
+        if (apkFiles.isEmpty()) {
+            AlertDialog.Builder(this)
+                .setTitle("Apps Disponíveis")
+                .setMessage("Nenhum APK disponível na pasta ainda. Deseja adicionar um APK agora?")
+                .setPositiveButton("Adicionar APK") { _, _ ->
+                    pendingAddAppUserId = userId
+                    saveCatalogApkLauncher.launch("*/*")
+                }
+                .setNegativeButton(R.string.cancel, null)
+                .show()
+            return
+        }
+
+        val labels = apkFiles.map { file ->
+            val pkgInfo = packageManager.getPackageArchiveInfo(file.absolutePath, 0)
+            val appName = pkgInfo?.applicationInfo?.apply {
+                sourceDir = file.absolutePath
+                publicSourceDir = file.absolutePath
+            }?.loadLabel(packageManager)?.toString() ?: file.nameWithoutExtension
+            val isInst = pkgInfo?.packageName?.let { BlackBoxCore.get().isInstalled(it, userId) } == true
+            if (isInst) "$appName  [Instalado]" else "$appName  [Toque para instalar]"
+        }.toTypedArray()
+
+        AlertDialog.Builder(this)
+            .setTitle("Apps Disponíveis (${apkFiles.size})")
+            .setItems(labels) { _, idx ->
+                val chosenFile = apkFiles[idx]
+                toast("Instalando ${chosenFile.nameWithoutExtension}...")
+                Thread {
+                    val res = BlackBoxCore.get().installPackageAsUser(chosenFile, userId)
+                    runOnUiThread {
+                        if (res.success) {
+                            fragmentList.forEach { it.onResume() }
+                            toast("App instalado com sucesso!")
+                        } else {
+                            toast("Erro ao instalar: ${res.msg}")
+                        }
+                    }
+                }.start()
+            }
+            .setNeutralButton("Adicionar Novo APK") { _, _ ->
+                pendingAddAppUserId = userId
+                saveCatalogApkLauncher.launch("*/*")
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
     }
 
     private fun checkStoragePermission() {
@@ -477,28 +561,43 @@ class MainActivity : LoadingActivity() {
         }
     }
 
+    private val saveCatalogApkLauncher = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) {
+            importApkToAvailableCatalog(uri)
+        }
+    }
+
     fun showAddAppOptions(userId: Int) {
         AlertDialog.Builder(this)
                 .setTitle(R.string.add_app)
                 .setItems(
-                        arrayOf(
-                                getString(R.string.installed_apps),
-                                getString(R.string.app_packages),
-                                getString(R.string.restore_from_package)
-                        )
-                ) { _, choice ->
-                    when (choice) {
-                        0 -> {
-                            val intent = Intent(this, ListActivity::class.java)
-                            intent.putExtra("userID", userId)
-                            pendingAddAppUserId = userId
-                            apkPathResult.launch(intent)
-                        }
-                        1 -> {
-                            pendingAddAppUserId = userId
-                            appPackageResult.launch("*/*")
-                        }
-                        2 -> {
+arrayOf(
+"Apps Disponíveis (Catálogo)",
+"Adicionar Novo APK aos Disponíveis",
+getString(R.string.installed_apps),
+getString(R.string.app_packages),
+getString(R.string.restore_from_package)
+)
+) { _, choice ->
+when (choice) {
+0 -> {
+showAvailableApksCatalog(userId)
+}
+1 -> {
+pendingAddAppUserId = userId
+saveCatalogApkLauncher.launch("/")
+}
+2 -> {
+val intent = Intent(this, ListActivity::class.java)
+intent.putExtra("userID", userId)
+pendingAddAppUserId = userId
+apkPathResult.launch(intent)
+}
+3 -> {
+pendingAddAppUserId = userId
+appPackageResult.launch("/")
+}
+4 -> {
                             // ViewPager2 may restore a Fragment instance that differs from the
                             // instances originally supplied in fragmentList. Resolve the attached
                             // page after the options dialog has dismissed instead of retaining a

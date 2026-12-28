@@ -24,8 +24,7 @@ abstract class LoadingActivity : BaseActivity() {
     }
 
     fun showLoading() {
-        loadingRequested = true
-        updateLoadingDialog()
+        loadingRequested = false
     }
 
     fun hideLoading() {

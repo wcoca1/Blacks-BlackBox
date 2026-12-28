@@ -187,8 +187,70 @@ public final class DeviceSpoofManager {
         }
     }
 
+    public static String getMacAddressForCurrentUser() {
+        int userId = 0;
+        String packageName = null;
+        try {
+            userId = BActivityThread.getUserId();
+            packageName = BActivityThread.getAppPackageName();
+        } catch (Throwable ignored) {
+        }
+        if (!TextUtils.isEmpty(packageName)) {
+            String pkgMac = getPackageMacAddress(userId, packageName);
+            if (!TextUtils.isEmpty(pkgMac)) {
+                return pkgMac;
+            }
+        }
+        return "02:1a:2b:3c:4d:5e";
+    }
+
+    public static synchronized String getPackageMacAddress(int userId, String packageName) {
+        if (TextUtils.isEmpty(packageName)) return null;
+        File directory = new File(BlackBoxCore.getContext().getFilesDir(), GENERATED_ANDROID_IDS_DIR);
+        String safePkg = slugify(packageName);
+        File macFile = new File(directory, "pkg-" + userId + "-" + safePkg + ".mac");
+        try {
+            if (!macFile.isFile() || macFile.length() != 17) return null;
+            byte[] bytes = new byte[17];
+            try (RandomAccessFile input = new RandomAccessFile(macFile, "r")) {
+                input.readFully(bytes);
+                return new String(bytes, StandardCharsets.US_ASCII).toLowerCase(Locale.US);
+            }
+        } catch (IOException e) {
+            return null;
+        }
+    }
+
+    public static synchronized String resetPackageMacAddress(int userId, String packageName) {
+        byte[] b = new byte[6];
+        SECURE_RANDOM.nextBytes(b);
+        b[0] = (byte) ((b[0] & 0xfe) | 0x02);
+        String mac = String.format(Locale.US, "%02x:%02x:%02x:%02x:%02x:%02x",
+                b[0] & 0xff, b[1] & 0xff, b[2] & 0xff, b[3] & 0xff, b[4] & 0xff, b[5] & 0xff);
+        if (TextUtils.isEmpty(packageName)) return mac;
+        File directory = new File(BlackBoxCore.getContext().getFilesDir(), GENERATED_ANDROID_IDS_DIR);
+        if (!directory.isDirectory() && !directory.mkdirs() && !directory.isDirectory()) return mac;
+        String safePkg = slugify(packageName);
+        File macFile = new File(directory, "pkg-" + userId + "-" + safePkg + ".mac");
+        try {
+            AtomicFile atomicFile = new AtomicFile(macFile);
+            FileOutputStream output = atomicFile.startWrite();
+            try {
+                output.write(mac.getBytes(StandardCharsets.US_ASCII));
+                atomicFile.finishWrite(output);
+            } catch (IOException e) {
+                atomicFile.failWrite(output);
+                throw e;
+            }
+        } catch (IOException e) {
+            Slog.w(TAG, "Could not persist package MAC for " + packageName, e);
+        }
+        return mac;
+    }
+
     public static synchronized String resetPackageAndroidId(int userId, String packageName) {
         String generatedId = generateRandomAndroidId();
+        resetPackageMacAddress(userId, packageName);
         if (TextUtils.isEmpty(packageName)) {
             return generatedId;
         }

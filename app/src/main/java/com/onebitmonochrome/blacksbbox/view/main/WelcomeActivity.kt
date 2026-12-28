@@ -18,6 +18,10 @@ class WelcomeActivity : AppCompatActivity() {
 
     private fun jump() {
         MainActivity.start(this)
+        @Suppress("DEPRECATION")
+        overridePendingTransition(0, 0)
         finish()
+        @Suppress("DEPRECATION")
+        overridePendingTransition(0, 0)
     }
 }
