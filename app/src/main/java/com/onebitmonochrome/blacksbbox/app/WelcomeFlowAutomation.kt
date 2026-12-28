@@ -255,7 +255,7 @@ object WelcomeFlowAutomation {
         return false
     }
 
-out: MutableList<Pair<View, String>>) {
+    private fun collectClickablesWithText(view: View, out: MutableList<Pair<View, String>>) {
 if (!view.isShown) return
 if (view.isClickable) {
 val txt = extractViewText(view).trim()
