@@ -185,8 +185,29 @@ public class IOCore {
         String selfProc = "/proc/self/";
         String proc = "/proc/" + pid + "/";
 
-        String cmdline = new File(BEnvironment.getProcDir(appPid), "cmdline").getAbsolutePath();
+        File procDir = BEnvironment.getProcDir(appPid);
+        BzFileUtils.mkdirs(procDir.getAbsolutePath());
+
+        String cmdline = new File(procDir, "cmdline").getAbsolutePath();
         rule.put(proc + "cmdline", cmdline);
         rule.put(selfProc + "cmdline", cmdline);
+
+        File mapsFile = new File(procDir, "maps");
+        try (java.io.BufferedReader br = new java.io.BufferedReader(new java.io.FileReader("/proc/self/maps"));
+             java.io.BufferedWriter bw = new java.io.BufferedWriter(new java.io.FileWriter(mapsFile))) {
+            String line;
+            while ((line = br.readLine()) != null) {
+                String lower = line.toLowerCase();
+                if (lower.contains("blackbox") || lower.contains("blacksbbox") || lower.contains("dobby") || lower.contains("xposed")) {
+                    continue;
+                }
+                bw.write(line);
+                bw.newLine();
+            }
+            bw.flush();
+            rule.put(proc + "maps", mapsFile.getAbsolutePath());
+            rule.put(selfProc + "maps", mapsFile.getAbsolutePath());
+        } catch (Throwable ignored) {
+        }
     }
 }

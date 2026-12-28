@@ -77,11 +77,7 @@ JavaVM *BoxCore::getJavaVM() {
 void nativeHook(JNIEnv *env) {
     BaseHook::init(env);
     UnixFileSystemHook::init(env);
-    if (!gSkipLibcFileSystemHook) {
-        FileSystemHook::init();
-    } else {
-        ALOGD("Skipping Dobby libc FileSystemHook for packed app");
-    }
+    FileSystemHook::init(gSkipLibcFileSystemHook);
     VMClassLoaderHook::init(env);
 
     BinderHook::init(env);

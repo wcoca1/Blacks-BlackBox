@@ -473,16 +473,7 @@ public class BActivityThread extends IBActivityThread.Stub {
             NativeCore.enableChromiumLinkerReservationCompatibility(applicationInfo.nativeLibraryDir);
         }
         assert packageContext != null;
-                boolean hasNativePacker = false;
-        if (applicationInfo.nativeLibraryDir != null) {
-            String[] packerLibs = {"libexec.so", "libexecmain.so", "libjiagu.so", "libjiagu_a64.so", "libtup.so", "libDexHelper.so", "libSecShell.so"};
-            for (String libName : packerLibs) {
-                if (new File(applicationInfo.nativeLibraryDir, libName).isFile()) {
-                    hasNativePacker = true;
-                    break;
-                }
-            }
-        }
+                boolean hasNativePacker = isPackedApplication(applicationInfo);
         NativeCore.setSkipLibcFileSystemHook(hasNativePacker);
         IOCore.get().enableRedirect(packageContext);
 
@@ -566,6 +557,39 @@ public class BActivityThread extends IBActivityThread.Stub {
             Slog.e(TAG, "Critical error in handleBindApplication", e);
             throw new RuntimeException("Unable to makeApplication", e);
         }
+    }
+
+    private static boolean isPackedApplication(ApplicationInfo info) {
+        if (info == null) return false;
+        String[] packerKeywords = {"libexec", "libjiagu", "libjmencrypt", "libtup", "libdexhelper", "libsecshell", "l5c4ac45b", "bangcle", "secneo"};
+        try {
+            if (info.nativeLibraryDir != null) {
+                File[] libs = new File(info.nativeLibraryDir).listFiles();
+                if (libs != null) {
+                    for (File f : libs) {
+                        String n = f.getName().toLowerCase();
+                        for (String kw : packerKeywords) {
+                            if (n.contains(kw)) return true;
+                        }
+                    }
+                }
+            }
+            if (info.sourceDir != null && new File(info.sourceDir).isFile()) {
+                try (java.util.zip.ZipFile zf = new java.util.zip.ZipFile(info.sourceDir)) {
+                    java.util.Enumeration<? extends java.util.zip.ZipEntry> entries = zf.entries();
+                    while (entries.hasMoreElements()) {
+                        String name = entries.nextElement().getName().toLowerCase();
+                        if (name.endsWith(".so")) {
+                            for (String kw : packerKeywords) {
+                                if (name.contains(kw)) return true;
+                            }
+                        }
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
     }
 
     private static void ensureApacheLegacyOnSharedLibraryPath(ApplicationInfo info) {

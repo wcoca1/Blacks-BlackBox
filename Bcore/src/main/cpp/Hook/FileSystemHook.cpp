@@ -233,7 +233,7 @@ static bool installHook(void *target, void *replacement, Function *original,
     return true;
 }
 
-void FileSystemHook::init() {
+void FileSystemHook::init(bool fopenOnly) {
     ALOGD("FileSystemHook: Initializing native path redirection");
 
     void *handle = xdl_open("libc.so", XDL_DEFAULT);
@@ -242,6 +242,7 @@ void FileSystemHook::init() {
         return;
     }
 
+    if (!fopenOnly) {
     void *openAddress = xdl_sym(handle, "open", nullptr);
     void *open64Address = xdl_sym(handle, "open64", nullptr);
     installHook(openAddress, reinterpret_cast<void *>(new_open), &orig_open, "open");
@@ -265,6 +266,7 @@ void FileSystemHook::init() {
         orig_openat64 = orig_openat;
     }
 
+    }
     void *fopenAddress = xdl_sym(handle, "fopen", nullptr);
     void *fopen64Address = xdl_sym(handle, "fopen64", nullptr);
     installHook(fopenAddress, reinterpret_cast<void *>(new_fopen), &orig_fopen, "fopen");
