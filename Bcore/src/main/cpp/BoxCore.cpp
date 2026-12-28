@@ -5,6 +5,8 @@
 #include "BoxCore.h"
 #include "Log.h"
 #include "IO.h"
+#include <cstring>
+static bool gSkipLibcFileSystemHook = false;
 #include <jni.h>
 #include <JniHook/JniHook.h>
 #include <Hook/VMClassLoaderHook.h>
@@ -75,7 +77,11 @@ JavaVM *BoxCore::getJavaVM() {
 void nativeHook(JNIEnv *env) {
     BaseHook::init(env);
     UnixFileSystemHook::init(env);
-    FileSystemHook::init();
+    if (!gSkipLibcFileSystemHook) {
+        FileSystemHook::init();
+    } else {
+        ALOGD("Skipping Dobby libc FileSystemHook for packed app");
+    }
     VMClassLoaderHook::init(env);
 
     BinderHook::init(env);
@@ -120,6 +126,10 @@ void addIORule(JNIEnv *env, jclass clazz, jstring target_path,
     IO::addRule(target, relocate);
     env->ReleaseStringUTFChars(target_path, target);
     env->ReleaseStringUTFChars(relocate_path, relocate);
+}
+
+void setSkipLibcFileSystemHook(JNIEnv *env, jclass clazz, jboolean skip) {
+    gSkipLibcFileSystemHook = (skip == JNI_TRUE);
 }
 
 void enableIO(JNIEnv *env, jclass clazz) {

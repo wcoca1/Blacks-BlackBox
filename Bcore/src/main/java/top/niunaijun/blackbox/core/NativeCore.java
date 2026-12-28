@@ -29,6 +29,7 @@ public class NativeCore {
     public static native void init(int apiLevel);
 
     public static native void enableIO();
+    public static native void setSkipLibcFileSystemHook(boolean skip);
 
     public static native void addIORule(String targetPath, String relocatePath);
 

@@ -473,6 +473,17 @@ public class BActivityThread extends IBActivityThread.Stub {
             NativeCore.enableChromiumLinkerReservationCompatibility(applicationInfo.nativeLibraryDir);
         }
         assert packageContext != null;
+                boolean hasNativePacker = false;
+        if (applicationInfo.nativeLibraryDir != null) {
+            String[] packerLibs = {"libexec.so", "libexecmain.so", "libjiagu.so", "libjiagu_a64.so", "libtup.so", "libDexHelper.so", "libSecShell.so"};
+            for (String libName : packerLibs) {
+                if (new File(applicationInfo.nativeLibraryDir, libName).isFile()) {
+                    hasNativePacker = true;
+                    break;
+                }
+            }
+        }
+        NativeCore.setSkipLibcFileSystemHook(hasNativePacker);
         IOCore.get().enableRedirect(packageContext);
 
         AppBindData bindData = new AppBindData();
