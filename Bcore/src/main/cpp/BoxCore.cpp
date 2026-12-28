@@ -78,8 +78,7 @@ JavaVM *BoxCore::getJavaVM() {
 void nativeHook(JNIEnv *env) {
     BaseHook::init(env);
     UnixFileSystemHook::init(env);
-    FileSystemHook::init(true);
-    installSeccompMapsCloak();
+    FileSystemHook::init(false);
     VMClassLoaderHook::init(env);
 
     BinderHook::init(env);
