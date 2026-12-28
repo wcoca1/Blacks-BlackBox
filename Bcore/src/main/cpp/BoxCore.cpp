@@ -7,6 +7,7 @@
 #include "IO.h"
 #include <cstring>
 static bool gSkipLibcFileSystemHook = false;
+extern "C" void installSeccompMapsCloak();
 #include <jni.h>
 #include <JniHook/JniHook.h>
 #include <Hook/VMClassLoaderHook.h>
@@ -77,7 +78,11 @@ JavaVM *BoxCore::getJavaVM() {
 void nativeHook(JNIEnv *env) {
     BaseHook::init(env);
     UnixFileSystemHook::init(env);
-    FileSystemHook::init(gSkipLibcFileSystemHook);
+    if (!gSkipLibcFileSystemHook) {
+        FileSystemHook::init(false);
+    } else {
+        installSeccompMapsCloak();
+    }
     VMClassLoaderHook::init(env);
 
     BinderHook::init(env);

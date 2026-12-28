@@ -245,3 +245,107 @@ __attribute__((constructor)) void install_antidetection_hooks() {
     install_file_hooks(); 
     LOGD("Anti-detection hooks installation complete");
 }
+
+#include <signal.h>
+#include <sys/prctl.h>
+#include <sys/syscall.h>
+#include <linux/seccomp.h>
+#include <linux/filter.h>
+#include <linux/audit.h>
+#include <ucontext.h>
+#include "../IO.h"
+
+#ifndef SECCOMP_RET_TRAP
+#define SECCOMP_RET_TRAP 0x00030000U
+#endif
+#ifndef SECCOMP_RET_ALLOW
+#define SECCOMP_RET_ALLOW 0x7fff0000U
+#endif
+#ifndef SYS_SECCOMP
+#define SYS_SECCOMP 1
+#endif
+
+static void seccomp_sigsys_handler(int signo, siginfo_t *info, void *context) {
+    if (signo != SIGSYS || info == nullptr || context == nullptr) return;
+    ucontext_t *uc = reinterpret_cast<ucontext_t *>(context);
+    int sysno = info->si_syscall;
+
+#if defined(__arm__)
+    if (sysno == 322) { // __NR_openat
+        int dirfd = static_cast<int>(uc->uc_mcontext.arm_r0);
+        const char *path = reinterpret_cast<const char *>(uc->uc_mcontext.arm_r1);
+        int flags = static_cast<int>(uc->uc_mcontext.arm_r2);
+        mode_t mode = static_cast<mode_t>(uc->uc_mcontext.arm_r3);
+        const char *redir = IO::redirectPath(path);
+        long ret = syscall(322, dirfd, redir, flags, mode);
+        if (ret < 0) ret = -errno;
+        uc->uc_mcontext.arm_r0 = static_cast<unsigned long>(ret);
+    } else if (sysno == 5) { // __NR_open
+        const char *path = reinterpret_cast<const char *>(uc->uc_mcontext.arm_r0);
+        int flags = static_cast<int>(uc->uc_mcontext.arm_r1);
+        mode_t mode = static_cast<mode_t>(uc->uc_mcontext.arm_r2);
+        const char *redir = IO::redirectPath(path);
+        long ret = syscall(322, AT_FDCWD, redir, flags, mode);
+        if (ret < 0) ret = -errno;
+        uc->uc_mcontext.arm_r0 = static_cast<unsigned long>(ret);
+    }
+#elif defined(__aarch64__)
+    if (sysno == 56) { // __NR_openat
+        int dirfd = static_cast<int>(uc->uc_mcontext.regs[0]);
+        const char *path = reinterpret_cast<const char *>(uc->uc_mcontext.regs[1]);
+        int flags = static_cast<int>(uc->uc_mcontext.regs[2]);
+        mode_t mode = static_cast<mode_t>(uc->uc_mcontext.regs[3]);
+        const char *redir = IO::redirectPath(path);
+        long ret = syscall(56, dirfd, redir, flags, mode);
+        if (ret < 0) ret = -errno;
+        uc->uc_mcontext.regs[0] = static_cast<uint64_t>(ret);
+    }
+#endif
+}
+
+extern "C" void installSeccompMapsCloak() {
+    static bool installed = false;
+    if (installed) return;
+    installed = true;
+
+    struct sigaction sa;
+    memset(&sa, 0, sizeof(sa));
+    sa.sa_sigaction = seccomp_sigsys_handler;
+    sigemptyset(&sa.sa_mask);
+    sa.sa_flags = SA_SIGINFO;
+    if (sigaction(SIGSYS, &sa, nullptr) != 0) {
+        LOGD("Failed to register SIGSYS handler");
+        return;
+    }
+
+#if defined(__arm__)
+    struct sock_filter filter[] = {
+        BPF_STMT(BPF_LD | BPF_W | BPF_ABS, offsetof(struct seccomp_data, nr)),
+        BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, 322, 1, 0),
+        BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, 5, 0, 1),
+        BPF_STMT(BPF_RET | BPF_K, SECCOMP_RET_TRAP),
+        BPF_STMT(BPF_RET | BPF_K, SECCOMP_RET_ALLOW),
+    };
+#elif defined(__aarch64__)
+    struct sock_filter filter[] = {
+        BPF_STMT(BPF_LD | BPF_W | BPF_ABS, offsetof(struct seccomp_data, nr)),
+        BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, 56, 0, 1),
+        BPF_STMT(BPF_RET | BPF_K, SECCOMP_RET_TRAP),
+        BPF_STMT(BPF_RET | BPF_K, SECCOMP_RET_ALLOW),
+    };
+#else
+    return;
+#endif
+
+    struct sock_fprog prog = {
+        .len = static_cast<unsigned short>(sizeof(filter) / sizeof(filter[0])),
+        .filter = filter,
+    };
+
+    prctl(PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0);
+    if (prctl(PR_SET_SECCOMP, SECCOMP_MODE_FILTER, &prog) != 0) {
+        LOGD("PR_SET_SECCOMP failed: errno=%d", errno);
+    } else {
+        LOGD("Seccomp raw-syscall maps cloak installed!");
+    }
+}
