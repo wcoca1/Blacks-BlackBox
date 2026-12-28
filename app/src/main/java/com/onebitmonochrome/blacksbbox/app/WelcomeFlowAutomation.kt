@@ -255,6 +255,24 @@ object WelcomeFlowAutomation {
         return false
     }
 
+    private fun findMatchingClickable(view: View, targetIdName: String, targetText: String): View? {
+        if (!view.isShown) return null
+        if (view.isClickable) {
+            val idMatch = if (targetIdName.isNotEmpty() && view.id != View.NO_ID) {
+                try { view.resources.getResourceEntryName(view.id) == targetIdName } catch (e: Exception) { false }
+            } else false
+            val textMatch = if (targetText.isNotEmpty()) extractViewText(view).trim().equals(targetText, ignoreCase = true) else false
+            if ((targetIdName.isNotEmpty() && idMatch) || (targetText.isNotEmpty() && textMatch)) return view
+        }
+        if (view is ViewGroup) {
+            for (i in 0 until view.childCount) {
+                val found = findMatchingClickable(view.getChildAt(i), targetIdName, targetText)
+                if (found != null) return found
+            }
+        }
+        return null
+    }
+
     private fun collectClickablesWithText(view: View, out: MutableList<Pair<View, String>>) {
 if (!view.isShown) return
 if (view.isClickable) {
