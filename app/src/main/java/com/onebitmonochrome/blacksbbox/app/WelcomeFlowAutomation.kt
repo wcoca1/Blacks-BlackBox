@@ -86,7 +86,6 @@ object WelcomeFlowAutomation {
         val isPendingReplay = p.getBoolean("pending_replay_$prefix", false) &&
                 (now - p.getLong("pending_replay_ts_$prefix", 0L) < 10 * 60_000L)
 
-        // A partir da segunda abertura, oculta o Splash primario informativo enquanto aguarda a proxima tela
         if (hasOpenedBefore && isPrimaryInformationalSplash(activity)) {
             hidePrimarySplashVisually(activity)
         } else {
@@ -111,7 +110,6 @@ object WelcomeFlowAutomation {
         val root = activity.window?.decorView ?: return true
         val clickables = mutableListOf<Pair<View, String>>()
         collectClickablesWithText(root, clickables)
-        // Splash primario informativo nao possui botoes de escolha de usuario
         return clickables.isEmpty()
     }
 
@@ -248,33 +246,16 @@ object WelcomeFlowAutomation {
         }
 
         if (trialCandidate != null && (hasAccountSibling || clickables.size == 1) && trialCandidate.first.isShown) {
-val idMatch = if (targetIdName.isNotEmpty() && view.id != View.NO_ID) {
-try {
-view.resources.getResourceEntryName(view.id) == targetIdName
-} catch (e: Exception) {
-false
-}
-} else {
-false
-}
-val textMatch = if (targetText.isNotEmpty()) {
-extractViewText(view).trim().equals(targetText, ignoreCase = true)
-} else {
-false
-}
-if ((targetIdName.isNotEmpty() && idMatch) || (targetText.isNotEmpty() && textMatch)) {
-return view
-}
-}
-if (view is ViewGroup) {
-for (i in 0 until view.childCount) {
-val found = findMatchingClickable(view.getChildAt(i), targetIdName, targetText)
-if (found != null) return found
-}
-}
-return null
-}
-private fun collectClickablesWithText(view: View, out: MutableList<Pair<View, String>>) {
+            Log.i(TAG, "Smart welcome skip clicked: ${trialCandidate.second}")
+            trialCandidate.first.performClick()
+            prefs().edit().putBoolean("pending_replay_$prefix", false).apply()
+            return true
+        }
+
+        return false
+    }
+
+out: MutableList<Pair<View, String>>) {
 if (!view.isShown) return
 if (view.isClickable) {
 val txt = extractViewText(view).trim()
