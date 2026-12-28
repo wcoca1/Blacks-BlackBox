@@ -117,7 +117,7 @@ public class IOCore {
 
             // Redirecionamento persistente de cache e WebView no armazenamento real
             String persistBase = "/sdcard/LauncherPersistente/" + packageName;
-            String[] persistDirs = {"cache", "code_cache", "app_webview"};
+            String[] persistDirs = {"cache", "app_webview"};
             for (String sub : persistDirs) {
                 String realSub = persistBase + "/" + sub;
                 BzFileUtils.mkdirs(realSub);
