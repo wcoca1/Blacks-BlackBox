@@ -255,6 +255,108 @@ object WelcomeFlowAutomation {
         return false
     }
 
+    private fun attachInteractionRecorder(activity: Activity, prefix: String) {
+        val window = activity.window ?: return
+        val currentCallback = window.callback ?: return
+        if (currentCallback is RecordingWindowCallback) return
+        window.callback = RecordingWindowCallback(currentCallback, activity, prefix)
+    }
+
+    private class RecordingWindowCallback(
+        private val delegate: Window.Callback,
+        private val activity: Activity,
+        private val prefix: String
+    ) : Window.Callback by delegate {
+
+        override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+            if (event.action == MotionEvent.ACTION_UP && !mainScreenReached.contains(prefix)) {
+                try {
+                    if (isMainContentActivity(activity)) {
+                        markMainScreenReached(prefix)
+                    } else {
+                        val root = activity.window?.decorView
+                        val hit = if (root != null) findDeepestClickableAt(root, event.rawX.toInt(), event.rawY.toInt()) else null
+                        if (hit != null) recordSelectedView(hit)
+                    }
+                } catch (e: Exception) {
+                    Log.w(TAG, "Touch inspection error: ${e.message}")
+                }
+            }
+            return delegate.dispatchTouchEvent(event)
+        }
+
+        override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+            if (event.action == KeyEvent.ACTION_UP &&
+                (event.keyCode == KeyEvent.KEYCODE_DPAD_CENTER || event.keyCode == KeyEvent.KEYCODE_ENTER) &&
+                !mainScreenReached.contains(prefix)
+            ) {
+                try {
+                    if (isMainContentActivity(activity)) {
+                        markMainScreenReached(prefix)
+                    } else {
+                        val focused = activity.currentFocus
+                        if (focused != null && focused.isClickable) recordSelectedView(focused)
+                    }
+                } catch (e: Exception) {
+                    Log.w(TAG, "Key inspection error: ${e.message}")
+                }
+            }
+            return delegate.dispatchKeyEvent(event)
+        }
+
+        private fun recordSelectedView(hit: View) {
+            val start = processSessions[prefix] ?: return
+            val label = extractViewText(hit).trim()
+            val idName = try {
+                if (hit.id != View.NO_ID) activity.resources.getResourceEntryName(hit.id) else ""
+            } catch (e: Exception) { "" }
+            if (label.isEmpty() && idName.isEmpty()) return
+
+            val p = prefs()
+            val sessionKey = "rec_session_$prefix"
+            val existingArr = if (p.getLong(sessionKey, 0L) == start) {
+                JSONArray(p.getString("steps_$prefix", "[]") ?: "[]")
+            } else {
+                JSONArray()
+            }
+            if (existingArr.length() >= 2) return
+
+            val activityName = activity.javaClass.name
+            if (existingArr.length() > 0) {
+                val last = existingArr.getJSONObject(existingArr.length() - 1)
+                if (last.optString("activity") == activityName &&
+                    last.optString("text") == label &&
+                    last.optString("viewIdName") == idName
+                ) return
+            }
+
+            val stepObj = JSONObject().apply {
+                put("activity", activityName)
+                put("text", label)
+                put("viewIdName", idName)
+            }
+            existingArr.put(stepObj)
+            p.edit()
+                .putLong(sessionKey, start)
+                .putString("steps_$prefix", existingArr.toString())
+                .apply()
+            Log.i(TAG, "Recorded pre-main choice #${existingArr.length()} for $prefix: text=$label id=$idName")
+        }
+    }
+
+    private fun findDeepestClickableAt(view: View, rawX: Int, rawY: Int): View? {
+        if (!view.isShown) return null
+        val rect = Rect()
+        if (!view.getGlobalVisibleRect(rect) || !rect.contains(rawX, rawY)) return null
+        if (view is ViewGroup) {
+            for (i in view.childCount - 1 downTo 0) {
+                val childHit = findDeepestClickableAt(view.getChildAt(i), rawX, rawY)
+                if (childHit != null) return childHit
+            }
+        }
+        return if (view.isClickable) view else null
+    }
+
     private fun findMatchingClickable(view: View, targetIdName: String, targetText: String): View? {
         if (!view.isShown) return null
         if (view.isClickable) {
