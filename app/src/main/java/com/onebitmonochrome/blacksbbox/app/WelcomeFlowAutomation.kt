@@ -86,8 +86,14 @@ object WelcomeFlowAutomation {
         val isPendingReplay = p.getBoolean("pending_replay_$prefix", false) &&
                 (now - p.getLong("pending_replay_ts_$prefix", 0L) < 10 * 60_000L)
 
-        if (hasOpenedBefore && isPrimaryInformationalSplash(activity)) {
+        // Nunca oculta na primeira abertura; a partir da segunda, oculta apenas Splash informativo sem cliques gravados
+        if (hasOpenedBefore && !hasRecordedStepForActivity(prefix, activity.javaClass.name) && isPrimaryInformationalSplash(activity)) {
             hidePrimarySplashVisually(activity)
+            mainHandler.postDelayed({
+                if (!activity.isFinishing && !activity.isDestroyed && !isPrimaryInformationalSplash(activity)) {
+                    restoreVisibility(activity)
+                }
+            }, 350L)
         } else {
             restoreVisibility(activity)
         }
@@ -113,12 +119,14 @@ object WelcomeFlowAutomation {
         return clickables.isEmpty()
     }
 
+    private fun hasRecordedStepForActivity(prefix: String, activityName: String): Boolean {
+        val stepsJson = prefs().getString("steps_$prefix", null) ?: return false
+        return stepsJson.contains(activityName)
+    }
+
     private fun hidePrimarySplashVisually(activity: Activity) {
         try {
-            activity.window?.apply {
-                setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
-                decorView.alpha = 0f
-            }
+            activity.window?.decorView?.alpha = 0f
             Log.i(TAG, "Primary splash visually hidden on ${activity.javaClass.simpleName}")
         } catch (e: Exception) {
             Log.w(TAG, "Could not hide primary splash: ${e.message}")
