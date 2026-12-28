@@ -281,7 +281,7 @@ class SettingFragment : PreferenceFragmentCompat() {
         // Ensure UI reflects persisted preference (in case delegate was changed elsewhere).
         try {
             val sp = PreferenceManager.getDefaultSharedPreferences(requireContext())
-            darkModePref.isChecked = sp.getBoolean("dark_mode", false)
+            darkModePref.isChecked = sp.getBoolean("dark_mode", true)
         } catch (_: Exception) {
         }
 
