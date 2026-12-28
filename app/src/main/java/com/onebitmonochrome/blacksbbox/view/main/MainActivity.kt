@@ -477,43 +477,28 @@ class MainActivity : LoadingActivity() {
         }
     }
 
-    private val saveCatalogApkLauncher = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.GetContent()) { uri ->
-        if (uri != null) {
-            importApkToAvailableCatalog(uri)
-        }
-    }
-
     fun showAddAppOptions(userId: Int) {
         AlertDialog.Builder(this)
                 .setTitle(R.string.add_app)
                 .setItems(
-arrayOf(
-"Apps Disponíveis (Catálogo)",
-"Adicionar Novo APK aos Disponíveis",
-getString(R.string.installed_apps),
-getString(R.string.app_packages),
-getString(R.string.restore_from_package)
-)
-) { _, choice ->
-when (choice) {
-0 -> {
-showAvailableApksCatalog(userId)
-}
-1 -> {
-pendingAddAppUserId = userId
-saveCatalogApkLauncher.launch("/")
-}
-2 -> {
-val intent = Intent(this, ListActivity::class.java)
-intent.putExtra("userID", userId)
-pendingAddAppUserId = userId
-apkPathResult.launch(intent)
-}
-3 -> {
-pendingAddAppUserId = userId
-appPackageResult.launch("/")
-}
-4 -> {
+                        arrayOf(
+                                getString(R.string.installed_apps),
+                                getString(R.string.app_packages),
+                                getString(R.string.restore_from_package)
+                        )
+                ) { _, choice ->
+                    when (choice) {
+                        0 -> {
+                            val intent = Intent(this, ListActivity::class.java)
+                            intent.putExtra("userID", userId)
+                            pendingAddAppUserId = userId
+                            apkPathResult.launch(intent)
+                        }
+                        1 -> {
+                            pendingAddAppUserId = userId
+                            appPackageResult.launch("*/*")
+                        }
+                        2 -> {
                             // ViewPager2 may restore a Fragment instance that differs from the
                             // instances originally supplied in fragmentList. Resolve the attached
                             // page after the options dialog has dismissed instead of retaining a
